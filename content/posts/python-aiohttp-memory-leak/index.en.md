@@ -8,6 +8,8 @@ tags = ["Python", "aiohttp", "multidict", "ARM64", "Troubleshooting"]
 draft = false
 +++
 
+> After memory alerts fired on production nodes, we found that the RSS of a Python 3 health check process using aiohttp had kept growing to around 325 GiB. Combining Memray allocation records, heap samples from the original process, and source code comparisons, we traced the leak to the `CIMultiDict` constructor in `multidict 6.3.1`, which failed to release a reference to the request-header list. After upgrading to `multidict 6.7.1` in production, RSS no longer showed sustained growth.
+
 `health_web` is a Python health check script that uses aiohttp.
 
 When we noticed the production issue, `health_web` had been running continuously for about two months. Its process RSS had grown to roughly 325 GiB on each of two ARM64 nodes. We first needed to divert business traffic away from the affected nodes, then preserve the original processes and PIDs for investigation. A restart would release the objects that had accumulated on the heap, and a new process might not reproduce the problem quickly. This investigation therefore required reading `/proc` for the original processes and examining their state with tools such as GDB.

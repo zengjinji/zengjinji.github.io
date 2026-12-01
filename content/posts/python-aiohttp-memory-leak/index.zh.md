@@ -8,6 +8,8 @@ tags = ["Python", "aiohttp", "multidict", "ARM64", "Troubleshooting"]
 draft = false
 +++
 
+> 线上节点触发内存告警后，发现一个使用 aiohttp 的 Python 3 健康检查进程 RSS 持续涨到了约 325 GiB。结合 Memray 分配记录、原进程的堆采样和源码对比，最终定位到 `multidict 6.3.1` 的 `CIMultiDict` 构造器漏掉了一次请求头列表的引用释放。线上升级到 `multidict 6.7.1` 后，RSS 不再持续增长。
+
 `health_web` 是一个使用 aiohttp 的 Python 健康检查脚本。
 
 线上发现异常时，`health_web` 已经连续运行约两个月，两台 ARM64 节点上的进程 RSS 都涨到了约 325 GiB。处置时要先切走异常节点的业务流量，再保留原进程和 PID 取证。重启会释放已经积累在堆里的对象，新进程短时间内未必复现。因此，这次排查需要在原进程上直接读 `/proc`，并用 GDB 等工具检查现场。
