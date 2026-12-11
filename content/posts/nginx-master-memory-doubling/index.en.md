@@ -112,7 +112,3 @@ Some nginx builds replace glibc's allocator with jemalloc and may encounter a si
 ---
 > 	    malloc_trim(0);
 ```
-
----
-
-This article was originally published in the [CTYun Developer Community](https://www.ctyun.cn/developer/article/444952717525061) on 2023-07-31. Its title and formatting were adjusted when migrating it to this personal blog.
