@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="680" viewBox="0 0 1040 680" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">Rate-limit key mappings from business gateways to shared Redis shards</title><desc id="desc">Video /1.mp4 maps to shard B; video /2.mp4 to shard C; image /cover.jpg to shard A; file /package.zip to shard C; game /login to shard A.</desc>
+<defs>
+<marker id="arrow-video" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5574b8"/></marker>
+<marker id="arrow-image" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4c8666"/></marker>
+<marker id="arrow-file" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#687c8c"/></marker>
+<marker id="arrow-game" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b38341"/></marker>
+</defs>
+<rect width="1040" height="680" rx="14" fill="#ffffff"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect x="20" y="20" width="300" height="640" rx="14" fill="#f7faf8" stroke="#d7e3da"/>
+<rect x="780" y="20" width="240" height="640" rx="14" fill="#f7f9fd" stroke="#d9e0ee"/>
+<text x="40" y="59" font-size="20" font-weight="600" fill="#334d41">Business gateway clusters</text>
+<text x="800" y="59" font-size="20" font-weight="600" fill="#334d41">Shared Redis cluster</text>
+<path d="M300 118 C430 118 670 136 800 136" fill="none" stroke="#5574b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-video)"/>
+<path d="M300 158 H350 Q370 158 370 178 V498 Q370 518 390 518 H800" fill="none" stroke="#5574b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-video)"/>
+<path d="M300 284 C440 284 660 302 800 302" fill="none" stroke="#4c8666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-image)"/>
+<path d="M300 434 C460 434 640 474 800 474" fill="none" stroke="#687c8c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-file)"/>
+<path d="M300 584 H704 Q724 584 724 564 V350 Q724 330 744 330 H800" fill="none" stroke="#b38341" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-game)"/>
+<rect x="40" y="90" width="260" height="88" rx="10" fill="#edf5ef" stroke="#afc7b7"/>
+<text x="170" y="126" text-anchor="middle" font-size="20" fill="#284b35">Video gateways</text>
+<text x="170" y="154" text-anchor="middle" font-size="17" fill="#657b6c">300 nodes</text>
+<rect x="40" y="240" width="260" height="88" rx="10" fill="#edf5ef" stroke="#afc7b7"/>
+<text x="170" y="276" text-anchor="middle" font-size="20" fill="#284b35">Image gateways</text>
+<text x="170" y="304" text-anchor="middle" font-size="17" fill="#657b6c">100 nodes</text>
+<rect x="40" y="390" width="260" height="88" rx="10" fill="#edf5ef" stroke="#afc7b7"/>
+<text x="170" y="426" text-anchor="middle" font-size="20" fill="#284b35">Small-file gateways</text>
+<text x="170" y="454" text-anchor="middle" font-size="17" fill="#657b6c">400 nodes</text>
+<rect x="40" y="540" width="260" height="88" rx="10" fill="#edf5ef" stroke="#afc7b7"/>
+<text x="170" y="576" text-anchor="middle" font-size="20" fill="#284b35">Game gateways</text>
+<text x="170" y="604" text-anchor="middle" font-size="17" fill="#657b6c">20 nodes</text>
+<rect x="800" y="104" width="200" height="88" rx="10" fill="#edf2fc" stroke="#b4c3df"/>
+<text x="900" y="155" text-anchor="middle" font-size="20" fill="#30496c">Redis shard B</text>
+<rect x="800" y="278" width="200" height="88" rx="10" fill="#edf2fc" stroke="#b4c3df"/>
+<text x="900" y="329" text-anchor="middle" font-size="20" fill="#30496c">Redis shard A</text>
+<rect x="800" y="452" width="200" height="88" rx="10" fill="#edf2fc" stroke="#b4c3df"/>
+<text x="900" y="503" text-anchor="middle" font-size="20" fill="#30496c">Redis shard C</text>
+<rect x="468.4" y="81" width="133.2" height="27" rx="5" fill="#ffffff"/>
+<text x="535" y="101" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" fill="#5574b8">video:/1.mp4</text>
+<rect x="473.4" y="530" width="133.2" height="27" rx="5" fill="#ffffff"/>
+<text x="540" y="550" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" fill="#5574b8">video:/2.mp4</text>
+<rect x="459.2" y="248" width="171.6" height="27" rx="5" fill="#ffffff"/>
+<text x="545" y="268" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" fill="#4c8666">image:/cover.jpg</text>
+<rect x="464.4" y="407" width="181.2" height="27" rx="5" fill="#ffffff"/>
+<text x="555" y="427" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" fill="#687c8c">file:/package.zip</text>
+<rect x="463.2" y="588" width="123.6" height="27" rx="5" fill="#ffffff"/>
+<text x="525" y="608" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" fill="#b38341">game:/login</text>
+</g>
+</svg>

@@ -1,0 +1,19 @@
+flowchart LR
+    subgraph GW["Business gateway clusters"]
+        V["Video gateways · 300 nodes"]
+        I["Image gateways · 100 nodes"]
+        F["Small-file gateways · 400 nodes"]
+        G["Game gateways · 20 nodes"]
+    end
+
+    subgraph RC["Shared Redis cluster"]
+        R1["Redis shard A"]
+        R2["Redis shard B"]
+        R3["Redis shard C"]
+    end
+
+    V -->|"video:/1.mp4"| R2
+    V -->|"video:/2.mp4"| R3
+    I -->|"image:/cover.jpg"| R1
+    F -->|"file:/package.zip"| R3
+    G -->|"game:/login"| R1

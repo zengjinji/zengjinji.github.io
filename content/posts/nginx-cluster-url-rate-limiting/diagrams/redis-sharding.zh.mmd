@@ -1,0 +1,19 @@
+flowchart LR
+    subgraph GW["业务网关集群"]
+        V["视频网关 · 300 台"]
+        I["图片网关 · 100 台"]
+        F["小文件网关 · 400 台"]
+        G["游戏网关 · 20 台"]
+    end
+
+    subgraph RC["共享 Redis 集群"]
+        R1["Redis 分片 A"]
+        R2["Redis 分片 B"]
+        R3["Redis 分片 C"]
+    end
+
+    V -->|"video:/1.mp4"| R2
+    V -->|"video:/2.mp4"| R3
+    I -->|"image:/cover.jpg"| R1
+    F -->|"file:/package.zip"| R3
+    G -->|"game:/login"| R1
