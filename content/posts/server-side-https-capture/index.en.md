@@ -8,7 +8,7 @@ tags = ["Nginx", "HTTPS", "TLS", "eCapture", "Troubleshooting"]
 draft = false
 +++
 
-This article uses Nginx terminating TLS as an example to explain how to capture HTTPS traffic on the server, obtain session secrets, and inspect plaintext. The same troubleshooting workflow applies to other services that terminate TLS; the method for collecting secrets depends on their TLS implementation.
+This article uses an Nginx setup with TLS as an example to explain how to capture HTTPS traffic on the server, obtain session secrets, and inspect plaintext. The same troubleshooting workflow applies to other services that use TLS; the method for collecting secrets depends on their TLS implementation.
 
 Nginx often serves as the first entry point for application traffic. When investigating whether a request arrived, what the client sent, or what the server returned, this is often where we capture packets.
 
@@ -59,7 +59,7 @@ After the request finishes, return to the first terminal and press `Ctrl+C` to s
 
 ## Capture on the server when client-side collection is impractical
 
-Production issues are often difficult to reproduce with curl. For example, a request may come from a customer's mobile app, where neither capturing packets nor exporting `SSLKEYLOGFILE` is convenient. In that case, capture port 443 traffic on the Nginx instance terminating TLS and record session secrets on the server while waiting for the problem to recur. If a connection has already ended and neither endpoint recorded its secrets, starting collection afterward cannot recover the missing secrets for an old pcap.
+Production issues are often difficult to reproduce with curl. For example, a request may come from a customer's mobile app, where neither capturing packets nor exporting `SSLKEYLOGFILE` is convenient. In that case, capture port 443 traffic on the Nginx instance using TLS and record session secrets on the server while waiting for the problem to recur. If a connection has already ended and neither endpoint recorded its secrets, starting collection afterward cannot recover the missing secrets for an old pcap.
 
 ### The earlier approach: register a keylog callback on the server {#server-keylog-callback}
 
