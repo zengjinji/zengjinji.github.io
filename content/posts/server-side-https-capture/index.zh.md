@@ -83,9 +83,9 @@ ngx_http_ssl_keylog_callback(const SSL *ssl, const char *line)
 3. 用 Wireshark 打开 `/tmp/a.pcap`，在 TLS 设置里选择 `/tmp/ssldebug`，解密对应连接。
 4. 排查结束后关闭该域名的 keylog 导出功能，确认配置恢复。
 
-### 现在可以用 eCapture 临时跟踪 OpenSSL
+### 通过 eBPF 导出进程中的 keylog
 
-eCapture 是一个开源的 eBPF 排障工具。它可以给正在运行的 Nginx 临时挂探针，用 **uprobe 和 uretprobe** 观察用户态 OpenSSL 函数的入口和返回。比如 `SSL_read` 成功返回时，Nginx 收到的数据已经解密。Nginx 调用 `SSL_write` 时，传进去的是准备加密的数据。eCapture 可以在这些位置观察明文，也可以从 OpenSSL 的会话状态中采集 TLS 会话密钥。 [eCapture OpenSSL 模块](https://github.com/gojue/ecapture#openssl-module)
+我们内部也实现过一套基于 eBPF 的 HTTPS 排查工具，和 eCapture 的原理相同。用 **uprobe 和 uretprobe** 在运行中的进程上观察 OpenSSL 函数的入口和返回，可以从 TLS 会话状态中采集会话密钥，导出为 Wireshark 可用的 keylog。探针也能观察 `SSL_read` 成功返回后的明文，以及 Nginx 传给 `SSL_write` 的待加密数据。下面用开源工具 eCapture 演示这两种用法。 [eCapture OpenSSL 模块](https://github.com/gojue/ecapture#openssl-module)
 
 本文使用 Linux x86-64 的 eCapture v1.5.0。从 GitHub 直接下载预编译包，解压后将可执行文件放到 `/tmp/ecapture-v1.5.0` 即可运行，无需编译。
 
@@ -97,6 +97,22 @@ install -m 0755 /tmp/ecapture-v1.5.0-linux-amd64/ecapture /tmp/ecapture-v1.5.0
 /tmp/ecapture-v1.5.0 --version
 ```
 
+先确认 OpenResty 使用的 `libssl`。在本机运行 `ldd`，得到 `/lib64/libssl.so.10`，再用 `readlink -f` 找到这个链接指向的实际库文件。
+
+```bash
+ldd /usr/local/openresty/nginx/sbin/nginx | fgrep ssl
+readlink -f /lib64/libssl.so.10
+```
+
+两条命令的输出如下，省略了 `ldd` 行尾的加载地址。
+
+```text
+libssl.so.10 => /lib64/libssl.so.10
+/usr/lib64/libssl.so.1.0.2k
+```
+
+所以后面的 `--libssl` 填 `/usr/lib64/libssl.so.1.0.2k`。如果进程启动时用了自定义的库搜索路径，可以查看 `/proc/<PID>/maps` 确认实际加载的文件。静态链接 OpenSSL 时，可以指定保留相关符号的 Nginx 可执行文件。
+
 #### 保存 session.keys，配合 tcpdump 解密
 
 需要在 Wireshark 里结合握手、重传和时序分析时，先开一个终端，用 `tcpdump` 保存原始数据包。
@@ -105,7 +121,7 @@ install -m 0755 /tmp/ecapture-v1.5.0-linux-amd64/ecapture /tmp/ecapture-v1.5.0
 tcpdump -i any port 443 -w /tmp/a.pcap
 ```
 
-另开一个终端，用 eCapture 的 `keylog` 模式将会话密钥保存到 `/tmp/session.keys`。`--libssl` 填 Nginx 实际加载的库，本机是 `/usr/lib64/libssl.so.1.0.2k`，可以从 `/proc/<PID>/maps` 确认。使用同一份库的 worker 都在探针的挂载范围内。静态链接 OpenSSL 时，可以指定保留相关符号的 Nginx 可执行文件。
+另开一个终端，用 eCapture 的 `keylog` 模式将会话密钥保存到 `/tmp/session.keys`。
 
 ```bash
 sudo /tmp/ecapture-v1.5.0 tls -m keylog \
@@ -145,3 +161,7 @@ ok
 ```
 
 两条事件来自同一个 Nginx worker（`PID:28442`），对应同一条连到本地 443 端口的连接。第一条是 Nginx 解密后读到的 `GET /` 请求，包含 `Host` 和 `User-Agent`。第二条是 Nginx 加密前写出的响应，可以直接看到 `200 OK`、响应头和正文 `ok`。看完按 `Ctrl+C` 停止采集。
+
+#### eCapture 的限制是缺少 SNI 过滤
+
+生产环境里，多个 HTTPS 域名常共用一个 IP、443 端口和同一份 `libssl`。排查某个域名时，我们通常先用 TLS 握手里的 SNI 做第一层过滤，再看该域名的连接。eCapture v1.5.0 和 v2.12.2 的 `tls` 命令都没有类似 `--sni www.a.com` 的参数。按库文件挂探针时，使用同一份库的多个域名都可能出现在输出里。通过 pcap 和 keylog 排查时，可以在 Wireshark 里按 `tls.handshake.extensions_server_name == "www.a.com"` 定位连接。 [eCapture v2.12.2 的 TLS 参数](https://github.com/gojue/ecapture/blob/v2.12.2/cli/cmd/tls.go) · [Wireshark 的 SNI 过滤字段](https://www.wireshark.org/docs/dfref/t/tls.html)

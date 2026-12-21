@@ -83,9 +83,9 @@ ngx_http_ssl_keylog_callback(const SSL *ssl, const char *line)
 3. Open `/tmp/a.pcap` in Wireshark and select `/tmp/ssldebug` in the TLS settings to decrypt the corresponding connections.
 4. When troubleshooting is complete, disable the domain's keylog export and confirm that its configuration is restored.
 
-### Use eCapture to trace OpenSSL temporarily
+### Export a process’s TLS key log with eBPF
 
-eCapture is an open-source eBPF troubleshooting tool. It can temporarily attach probes to a running Nginx instance, using **uprobes and uretprobes** to observe entry to and return from OpenSSL functions in user space. For example, when `SSL_read` returns successfully, the data received by Nginx has already been decrypted. When Nginx calls `SSL_write`, the argument contains data that is about to be encrypted. eCapture can observe plaintext at these points and can also collect TLS session secrets from OpenSSL's session state. [eCapture OpenSSL module](https://github.com/gojue/ecapture#openssl-module)
+We built an internal HTTPS troubleshooting tool that uses the same eBPF approach as eCapture. Uprobes and uretprobes observe OpenSSL function calls in a running process. They can collect TLS session secrets from OpenSSL session state and write a key log Wireshark can read. They can also observe decrypted data after a successful `SSL_read` and plaintext passed to `SSL_write` before encryption. The examples below use the open-source eCapture tool to demonstrate both modes. [eCapture OpenSSL module](https://github.com/gojue/ecapture#openssl-module)
 
 This article uses eCapture v1.5.0 for Linux x86-64. Download the prebuilt archive directly from GitHub, extract it, and install the executable at `/tmp/ecapture-v1.5.0`. No compilation is needed.
 
@@ -97,6 +97,22 @@ install -m 0755 /tmp/ecapture-v1.5.0-linux-amd64/ecapture /tmp/ecapture-v1.5.0
 /tmp/ecapture-v1.5.0 --version
 ```
 
+First, identify the `libssl` that OpenResty uses. On this host, `ldd` resolves it to `/lib64/libssl.so.10`. Use `readlink -f` to find the real library file behind that symlink.
+
+```bash
+ldd /usr/local/openresty/nginx/sbin/nginx | fgrep ssl
+readlink -f /lib64/libssl.so.10
+```
+
+The output below omits the load address from `ldd`.
+
+```text
+libssl.so.10 => /lib64/libssl.so.10
+/usr/lib64/libssl.so.1.0.2k
+```
+
+That is the path used for `--libssl` below. If the process was launched with a custom library search path, check `/proc/<PID>/maps` for the actual file. For statically linked OpenSSL, use the Nginx executable if it retains the relevant symbols.
+
 #### Save session.keys and decrypt a tcpdump capture
 
 When you need to analyze handshakes, retransmissions, and timing together in Wireshark, first open a terminal and save the original packets with `tcpdump`.
@@ -105,7 +121,7 @@ When you need to analyze handshakes, retransmissions, and timing together in Wir
 tcpdump -i any port 443 -w /tmp/a.pcap
 ```
 
-In another terminal, use eCapture's `keylog` mode to save session secrets to `/tmp/session.keys`. Set `--libssl` to the library actually loaded by Nginx. On this machine, it is `/usr/lib64/libssl.so.1.0.2k`; you can confirm the path in `/proc/<PID>/maps`. Workers using that same library are within the scope of the attached probes. If OpenSSL is statically linked, you can specify the Nginx executable, provided it retains the relevant symbols.
+In another terminal, use eCapture's `keylog` mode to save session secrets to `/tmp/session.keys`.
 
 ```bash
 sudo /tmp/ecapture-v1.5.0 tls -m keylog \
@@ -145,3 +161,7 @@ ok
 ```
 
 Both events come from the same Nginx worker, `PID:28442`, and correspond to the same connection to local port 443. The first shows the `GET /` request read by Nginx after decryption, including `Host` and `User-Agent`. The second shows the response written by Nginx before encryption, exposing `200 OK`, the response headers, and the body `ok`. Press `Ctrl+C` to stop collection when finished.
+
+#### eCapture has no SNI filter
+
+Several HTTPS domains often share an IP address, port 443, and the same `libssl` file. When troubleshooting a single domain, we usually start with the SNI in the TLS handshake to narrow down the connections. The `tls` command in eCapture v1.5.0 and v2.12.2 has no option like `--sni www.a.com`. When the probe is attached to a shared library, traffic for several domains can appear in the output. With a pcap and key log, use `tls.handshake.extensions_server_name == "www.a.com"` in Wireshark to locate the connections. [eCapture v2.12.2 TLS options](https://github.com/gojue/ecapture/blob/v2.12.2/cli/cmd/tls.go) · [Wireshark SNI filter field](https://www.wireshark.org/docs/dfref/t/tls.html)
